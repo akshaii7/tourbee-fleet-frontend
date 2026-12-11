@@ -234,7 +234,7 @@ export const fleetService = {
   rejectDeduction: (id) => api.post(`/fleet/deductions/${id}/reject/`),
   deleteDeduction: (id) => api.delete(`/fleet/deductions/${id}/`),
 
-  getFleetDashboard: (params) => api.get('/fleet/dashboard/', { params }),
+  getFleetDashboard: (params, config = {}) => api.get('/fleet/dashboard/', { params, ...config }),
 };
 
 export const deductionService = {

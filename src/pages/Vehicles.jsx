@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { vehicleService } from '../services/api';
 import { useVehicles } from '../hooks/useVehicles';
 import { queryClient } from '../queryClient';
+import { updateListCache } from '../utils/cacheUpdate';
 import {
   Car,
   Search,
@@ -97,13 +98,15 @@ export default function Vehicles() {
       if (!payload.insurance_policy_no) payload.insurance_policy_no = null;
 
       if (editVehicle) {
-        await vehicleService.update(editVehicle.id, payload);
+        const res = await vehicleService.update(editVehicle.id, payload);
+        updateListCache(queryClient, ['vehicles'], 'update', res.data);
       } else {
-        await vehicleService.create(payload);
+        const res = await vehicleService.create(payload);
+        updateListCache(queryClient, ['vehicles'], 'create', res.data);
       }
       setShowModal(false);
       queryClient.invalidateQueries({ queryKey: ['vehicles'] });
-      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'], refetchType: 'all' });
     } catch (err) {
       console.error(err);
       const resData = err.response?.data;

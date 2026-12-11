@@ -5,6 +5,7 @@ import { useDrivers } from '../hooks/useDrivers';
 import { useFleetVehicles } from '../hooks/useFleetVehicles';
 import { useCalculations, CALCULATIONS_QUERY_KEY } from '../hooks/useCalculations';
 import { queryClient } from '../queryClient';
+import { updateListCache } from '../utils/cacheUpdate';
 import {
   CalendarDays,
   CheckCircle2,
@@ -103,12 +104,13 @@ export default function DailyRent() {
         payload.driver = formData.driver;
       }
 
-      await fleetService.createCalculation(payload);
+      const res = await fleetService.createCalculation(payload);
+      updateListCache(queryClient, CALCULATIONS_QUERY_KEY, 'create', res.data);
       setSuccessMsg(`Daily Rent record for ${formData.working_day_type === 'HALF_DAY' ? 'Half Day (₹650)' : 'Full Day (₹1,200)'} submitted successfully!`);
       setTimeout(() => setSuccessMsg(''), 5000);
       // Invalidate shared cache so all pages and financial reports see the new entry
       queryClient.invalidateQueries({ queryKey: CALCULATIONS_QUERY_KEY });
-      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'], refetchType: 'all' });
       queryClient.invalidateQueries({ queryKey: ['financial'] });
     } catch (err) {
       console.error(err);
@@ -123,10 +125,11 @@ export default function DailyRent() {
     const newStatus = currentStatus === 'PAID' ? 'PENDING' : 'PAID';
     try {
       await fleetService.markStatus(calcId, newStatus);
+      updateListCache(queryClient, CALCULATIONS_QUERY_KEY, 'update', { id: calcId, status: newStatus });
       setSuccessMsg(`Rent record #${calcId} updated to ${newStatus === 'PAID' ? 'Paid' : 'Pending'}.`);
       setTimeout(() => setSuccessMsg(''), 4000);
       queryClient.invalidateQueries({ queryKey: CALCULATIONS_QUERY_KEY });
-      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'], refetchType: 'all' });
       queryClient.invalidateQueries({ queryKey: ['financial'] });
     } catch (err) {
       console.error(err);

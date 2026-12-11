@@ -4,6 +4,7 @@ import { maintenanceService } from '../services/api';
 import { useMaintenance } from '../hooks/useMaintenance';
 import { useVehicles } from '../hooks/useVehicles';
 import { queryClient } from '../queryClient';
+import { updateListCache } from '../utils/cacheUpdate';
 import {
   Wrench,
   Plus,
@@ -75,12 +76,13 @@ export default function Maintenance() {
       if (!payload.invoice_number) payload.invoice_number = null;
       if (!payload.notes) payload.notes = null;
 
-      await maintenanceService.create(payload);
+      const res = await maintenanceService.create(payload);
+      updateListCache(queryClient, ['maintenance'], 'create', res.data);
       setSuccessMsg('Vehicle maintenance log recorded successfully!');
       setShowModal(false);
       queryClient.invalidateQueries({ queryKey: ['maintenance'] });
       queryClient.invalidateQueries({ queryKey: ['vehicles'] });
-      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'], refetchType: 'all' });
       queryClient.invalidateQueries({ queryKey: ['financial'] });
     } catch (err) {
       console.error(err);

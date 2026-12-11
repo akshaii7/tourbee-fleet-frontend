@@ -9,8 +9,8 @@ export function useDashboard(params = {}, { enabled = true } = {}) {
   const key = queryKeys.dashboard(params);
   const query = useQuery({
     queryKey: key,
-    queryFn: async () => {
-      const res = await fleetService.getFleetDashboard(hasParams ? params : undefined);
+    queryFn: async ({ signal }) => {
+      const res = await fleetService.getFleetDashboard(hasParams ? params : undefined, { signal });
       return res.data;
     },
     placeholderData: keepPreviousData,

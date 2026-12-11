@@ -30,7 +30,7 @@ import {
 export default function Submissions() {
   const { user, isAdmin } = useAuth();
   const { data: vRes, isLoading: vLoading } = useFleetVehicles();
-  const { data: cRes, isLoading: cLoading } = useCalculations();
+  const { data: cRes, isLoading: cLoading, error: cError, refetch: refetchCalcs } = useCalculations();
   const { data: dRes, isLoading: dLoading } = useDrivers();
   // Only fetch dashboard for drivers (to get assigned_vehicle_id); admins don't need it here
   const { data: dashRes, isLoading: dashLoading } = useDashboard({}, { enabled: !isAdmin });
@@ -219,12 +219,14 @@ export default function Submissions() {
         }
         const res = await fleetService.updateCalculation(editingId, payload);
         setSubmittedResult(res.data);
+        updateCalculationsCache('update', res.data);
         setSuccessMsg('Calculation updated successfully!');
         setEditingId(null);
       } else {
         const res = await fleetService.createSubmissionMultipart(data);
         const saved = res.data;
         setSubmittedResult(saved);
+        updateCalculationsCache('create', saved);
         setSuccessMsg('Daily Uber earnings submitted successfully!');
       }
 
@@ -282,9 +284,36 @@ export default function Submissions() {
     }
   };
 
+  const updateCalculationsCache = (action, itemOrId) => {
+    queryClient.setQueriesData({ queryKey: CALCULATIONS_QUERY_KEY }, (old) => {
+      if (!old) return old;
+      const isPaginated = !Array.isArray(old) && Array.isArray(old.results);
+      const list = isPaginated ? old.results : Array.isArray(old) ? old : null;
+      if (!list) return old;
+
+      let nextList = list;
+      let nextCount = isPaginated ? old.count : undefined;
+      if (action === 'create' && itemOrId?.id) {
+        if (!list.some((r) => r.id === itemOrId.id)) {
+          nextList = [itemOrId, ...list];
+          if (typeof nextCount === 'number') nextCount += 1;
+        }
+      } else if (action === 'update' && itemOrId?.id) {
+        nextList = list.map((r) => (r.id === itemOrId.id ? { ...r, ...itemOrId } : r));
+      } else if (action === 'delete') {
+        nextList = list.filter((r) => r.id !== itemOrId);
+        if (typeof nextCount === 'number' && nextList.length < list.length) {
+          nextCount = Math.max(0, nextCount - 1);
+        }
+      }
+
+      return isPaginated ? { ...old, results: nextList, count: nextCount } : nextList;
+    });
+  };
+
   const invalidateAll = () => {
     queryClient.invalidateQueries({ queryKey: CALCULATIONS_QUERY_KEY });
-    queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+    queryClient.invalidateQueries({ queryKey: ['dashboard'], refetchType: 'all' });
     queryClient.invalidateQueries({ queryKey: ['salaryOverview'] });
     queryClient.invalidateQueries({ queryKey: ['financial'] });
   };
@@ -333,6 +362,7 @@ export default function Submissions() {
     setError('');
     try {
       await fleetService.deleteCalculation(id);
+      updateCalculationsCache('delete', id);
       setSuccessMsg('Calculation deleted successfully.');
       setTimeout(() => setSuccessMsg(''), 4000);
       if (editingId === id) {
@@ -351,6 +381,7 @@ export default function Submissions() {
     const newStatus = currentStatus === 'PAID' ? 'PENDING' : 'PAID';
     try {
       await fleetService.markStatus(calcId, newStatus);
+      updateCalculationsCache('update', { id: calcId, status: newStatus });
       setSuccessMsg(`Status updated to ${newStatus === 'PAID' ? 'Paid' : 'Pending'}.`);
       setTimeout(() => setSuccessMsg(''), 4000);
       invalidateAll();
@@ -922,6 +953,25 @@ export default function Submissions() {
                     )}
                   </tr>
                 ))
+              ) : cLoading ? (
+                <tr>
+                  <td colSpan={isAdmin ? 13 : 11} className="py-8 text-center text-slate-500 font-medium">
+                    Loading calculations...
+                  </td>
+                </tr>
+              ) : cError ? (
+                <tr>
+                  <td colSpan={isAdmin ? 13 : 11} className="py-8 text-center">
+                    <p className="text-rose-600 font-medium mb-2">Failed to load calculations.</p>
+                    <button
+                      type="button"
+                      onClick={() => refetchCalcs()}
+                      className="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold"
+                    >
+                      Retry
+                    </button>
+                  </td>
+                </tr>
               ) : (
                 <tr>
                   <td colSpan={isAdmin ? 13 : 11} className="py-8 text-center text-slate-400">

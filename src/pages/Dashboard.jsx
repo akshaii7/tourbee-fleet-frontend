@@ -113,7 +113,7 @@ export default function Dashboard() {
     return `${base}/${clean.replace(/^\//, '')}`;
   };
 
-  if ((isPending || isFetching || !metrics) && !queryError) {
+  if (isPending && !metrics && !queryError) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center space-y-3">
@@ -124,7 +124,7 @@ export default function Dashboard() {
     );
   }
 
-  if (queryError && !metrics) {
+  if (!metrics) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center space-y-4 max-w-sm">
@@ -179,8 +179,13 @@ export default function Dashboard() {
               <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
                 Welcome back, {user?.first_name || 'Fleet Owner'}!
               </h2>
-              <p className="text-emerald-200/90 text-sm mt-1 max-w-xl">
-                Managing {metrics?.active_drivers_count || 0} active fleet drivers across 50% Profit-Sharing and Fixed Daily Rent programs.
+              <p className="text-emerald-200/90 text-sm mt-1 max-w-xl flex items-center gap-2">
+                <span>Managing {metrics?.active_drivers_count || 0} active fleet drivers across 50% Profit-Sharing and Fixed Daily Rent programs.</span>
+                {isFetching && (
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-white/20 text-white">
+                    Updating...
+                  </span>
+                )}
               </p>
             </div>
 

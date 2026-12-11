@@ -3,6 +3,7 @@ import { driverService, vehicleService, fleetService } from '../services/api';
 import { useDrivers } from '../hooks/useDrivers';
 import { useVehicles } from '../hooks/useVehicles';
 import { queryClient } from '../queryClient';
+import { updateListCache } from '../utils/cacheUpdate';
 import {
   Users,
   Search,
@@ -135,9 +136,10 @@ export default function Drivers() {
     try {
       const nextStatus = !d.is_active;
       setOptimisticStatus((prev) => ({ ...prev, [d.id]: nextStatus }));
-      await driverService.update(d.id, { is_active: nextStatus });
+      const res = await driverService.update(d.id, { is_active: nextStatus });
+      updateListCache(queryClient, ['drivers'], 'update', res.data);
       queryClient.invalidateQueries({ queryKey: ['drivers'] });
-      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'], refetchType: 'all' });
       queryClient.invalidateQueries({ queryKey: ['salaryOverview'] });
     } catch (err) {
       setOptimisticStatus((prev) => ({ ...prev, [d.id]: d.is_active }));
@@ -166,13 +168,15 @@ export default function Drivers() {
 
 
       if (editDriver) {
-        await driverService.update(editDriver.id, payload);
+        const res = await driverService.update(editDriver.id, payload);
+        updateListCache(queryClient, ['drivers'], 'update', res.data);
       } else {
-        await driverService.create(payload);
+        const res = await driverService.create(payload);
+        updateListCache(queryClient, ['drivers'], 'create', res.data);
       }
       setShowModal(false);
       queryClient.invalidateQueries({ queryKey: ['drivers'] });
-      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'], refetchType: 'all' });
       queryClient.invalidateQueries({ queryKey: ['salaryOverview'] });
     } catch (err) {
       console.error(err);
@@ -226,7 +230,7 @@ export default function Drivers() {
         prev.map((rec) => (rec.id === recordId ? { ...rec, status: newStatus } : rec))
       );
       queryClient.invalidateQueries({ queryKey: ['calculations'] });
-      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'], refetchType: 'all' });
       queryClient.invalidateQueries({ queryKey: ['salaryOverview'] });
       queryClient.invalidateQueries({ queryKey: ['financial'] });
     } catch (err) {

@@ -4,6 +4,7 @@ import { fleetService } from '../services/api';
 import { useSalaryOverview, SALARY_OVERVIEW_QUERY_KEY } from '../hooks/useSalaryOverview';
 import { useSalaryPayments, SALARY_PAYMENTS_QUERY_KEY } from '../hooks/useSalaryPayments';
 import { queryClient } from '../queryClient';
+import { updateListCache } from '../utils/cacheUpdate';
 import {
   formatINR,
   SalaryStatusBadge,
@@ -139,9 +140,12 @@ export default function DriverSalaryManagement() {
       setTimeout(() => setSuccess(''), 6000);
       setModalOpen(false);
       idemKey.current = newKey();
+      if (!res.data?.duplicate) {
+        updateListCache(queryClient, SALARY_PAYMENTS_QUERY_KEY, 'create', res.data);
+      }
       queryClient.invalidateQueries({ queryKey: SALARY_PAYMENTS_QUERY_KEY });
       queryClient.invalidateQueries({ queryKey: SALARY_OVERVIEW_QUERY_KEY });
-      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'], refetchType: 'all' });
       queryClient.invalidateQueries({ queryKey: ['mySalary'] });
     } catch (err) {
       setFormError(apiErrorMessage(err, 'Could not record the payment.'));
