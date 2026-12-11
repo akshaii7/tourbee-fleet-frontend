@@ -15,8 +15,7 @@ export function useDashboard(params = {}, { enabled = true } = {}) {
     },
     placeholderData: keepPreviousData,
     enabled,
-    // Part D: retry 3 times with backoff to survive Render cold-start (~30s spin-up)
-    retry: 3,
+    retry: 1,
     retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 10000),
     staleTime: 30000,
   });
