@@ -44,6 +44,7 @@ export default function Sidebar({ mobileOpen, setMobileOpen, pendingCount = 0 })
     { name: 'Fleet Vehicles', path: '/vehicles', icon: Car },
     { name: 'Maintenance', path: '/maintenance', icon: Wrench },
     { name: 'Financial Reports', path: '/reports', icon: BarChart3 },
+    { name: 'Driver Leaves', path: '/leaves', icon: CalendarDays },
   ];
 
   const driver50Links = [

@@ -19,6 +19,7 @@ import Reports from './pages/Reports';
 import DailyCalculation from './pages/DailyCalculation';
 import MySalary from './pages/MySalary';
 import DriverSalaryManagement from './pages/DriverSalaryManagement';
+import DriverLeaves from './pages/DriverLeaves';
 
 function ProtectedLayout() {
   const { isAuthenticated, loading } = useAuth();
@@ -86,6 +87,9 @@ export default function App() {
             } />
             <Route path="/reports" element={
               <AdminRoute><Reports /></AdminRoute>
+            } />
+            <Route path="/leaves" element={
+              <AdminRoute><DriverLeaves /></AdminRoute>
             } />
             <Route path="/driver-salary" element={
               <AdminRoute><DriverSalaryManagement /></AdminRoute>
